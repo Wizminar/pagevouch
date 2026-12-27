@@ -1,23 +1,29 @@
 """The demo: a small FastAPI server and a plain HTML page. Run `python server.py`, then open http://localhost:8000."""
 import json
+import queue
 import re
 import threading
 import time
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
 
 import httpx
 import pymupdf
 import uvicorn
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from pagevouch import agents, kg, llm, store
 from pagevouch.catalog import CATALOG, find_companies, find_quarter, find_years, resolve
-from pagevouch.config import PDFS, RESULTS
+from pagevouch.config import PAGES, PDFS, RESULTS
+from pagevouch.corpus import load_jsonl
 from pagevouch.ontology import RATIOS
 
 WEB = Path(__file__).with_name("web")
@@ -33,11 +39,17 @@ SUGGEST = [
     ("revenue_growth", "What was {name}'s revenue growth in FY{year}?"),
     ("net_margin", "What was {name}'s net profit margin in FY{year}?"),
 ]
+STATEMENTS = [
+    ("Income statement", [("revenue", "Revenue or net sales"), ("gross_profit", "Gross profit"), ("operating_income", "Operating income"), ("net_income", "Net income")]),
+    ("Cash flow", [("operating_cash_flow", "Operating cash flow"), ("capex", "Capital expenditure"), ("dividends_paid", "Dividends paid")]),
+    ("Balance sheet", [("cash", "Cash and equivalents"), ("total_assets", "Total assets"), ("long_term_debt", "Long-term debt"), ("equity", "Shareholders' equity")]),
+]
 SYSTEMS = {
     "baseline": "Plain RAG", "right_filing": "Plus right filing and keyword search", "agent_no_graph": "Plus agents and checker",
     "agent": "Plus knowledge graph (PageVouch)", "agent_no_checker": "PageVouch without the checker",
 }
 app = FastAPI(title="PageVouch")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])  # other websites can't reach in and read or change settings
 one_at_a_time = threading.Lock()  # one local model, so questions queue
 
 
@@ -75,8 +87,16 @@ def label(raw):
     return text[:1].upper() + text[1:]
 
 
+def printed_area(page):
+    """The part of the page that has text, plus a margin. Some filings put a small page on a large sheet."""
+    area = pymupdf.Rect()
+    for b in page.get_text("blocks"):
+        area |= pymupdf.Rect(b[:4])
+    return (area + (-24, -24, 24, 24)) & page.rect if not area.is_empty else page.rect
+
+
 def boxes(f):
-    """Where the figure sits on its page, as fractions of the page size."""
+    """Where the figure sits in the page picture, as fractions of its size."""
     path = PDFS / f"{f['doc']}.pdf"
     if not path.exists():
         return []
@@ -95,8 +115,9 @@ def boxes(f):
             titles = p.search_for(title)
             hits = [h for h in hits if any(near(h, t) for t in titles)][:1]
             hits += [t for t in titles if any(near(h, t) for h in hits)]
-        w, h = p.rect.width, p.rect.height
-        return [[round(r.x0 / w, 4), round(r.y0 / h, 4), round(r.width / w, 4), round(r.height / h, 4)] for r in hits]
+        area = printed_area(p)
+        w, h = area.width, area.height
+        return [[round((r.x0 - area.x0) / w, 4), round((r.y0 - area.y0) / h, 4), round(r.width / w, 4), round(r.height / h, 4)] for r in hits]
 
 
 def worked(formula, figures):
@@ -145,47 +166,116 @@ def present(state, seconds):
 
 class Ask(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
-    model: str | None = None
+
+
+class Choice(BaseModel):
+    source: Literal["local", "remote", "key"]
+    provider: Literal["", "anthropic", "openai", "gemini", "groq", "other"] = ""
+    url: str = Field("", max_length=500)
+    key: SecretStr = SecretStr("")
+    model: str = Field("", max_length=200)
 
 
 def model_problem(error):
     """What to tell the reader when the model fails. The Ollama client raises httpx errors as well as ConnectionError."""
-    if isinstance(error, (ConnectionError, httpx.ConnectError)):
-        return "Can't reach the model. If you use the local one, start Ollama, then ask again."
-    if getattr(error, "status_code", None) == 404:
-        return "That model isn't installed. Run: ollama pull qwen3.5:4b"
+    m, status = llm.current(), getattr(error, "status_code", None)
+    if isinstance(error, (ConnectionError, httpx.ConnectError)) or "Connection" in type(error).__name__:
+        return "Can't reach the model. Start Ollama, then ask again." if m.source == "local" else "Can't reach the model. Check the address in Settings."
+    if status in (401, 403):
+        return "The provider rejected the API key. Check it in Settings."
+    if status == 404:
+        return f"That model isn't installed. Run: ollama pull {m.name}" if m.api == "ollama" else "The provider no longer has that model. Pick another in Settings."
+    if status == 429:
+        return "The provider says you've hit a limit or run out of credit. Wait, or pick another model in Settings."
+    if status == 400:
+        return "This model can't reply in the format PageVouch needs. Pick another in Settings."
     return "Something went wrong while answering. The server log has the details."
+
+
+def answer(question, left):
+    """The agents' steps, then the answer. Stops after the current step once the reader has left."""
+    if left.is_set():
+        return
+    try:
+        store.ready()
+    except Exception as e:  # Milvus Lite raises several types; its files allow one program at a time
+        print(f"index unavailable: {e!r}", flush=True)
+        yield {"error": "Can't open the search index. If an evaluation or another copy of PageVouch is running, close it and ask again. If you haven't built the index yet, run the setup step in the README."}
+        return
+    start, state = time.time(), {"question": question, "use_graph": True, "use_checker": True}
+    try:
+        for update in agents.build_graph().stream(dict(state), stream_mode="updates"):
+            for change in update.values():
+                state.update(change)
+            step = state["trace"][-1]
+            yield {"step": {"agent": step["agent"], "text": explain(step), "ok": step.get("ok", True)}}
+            if left.is_set():
+                return
+        yield {"answer": present(state, round(time.time() - start, 1))}
+    except Exception as e:  # the stream has started, so the page has to be told here
+        print(llm.redact(f"ask failed: {e!r}"), flush=True)
+        yield {"error": model_problem(e)}
 
 
 @app.post("/api/ask")
 def ask(body: Ask):
     """Streams one JSON line per agent step, then the answer."""
-    options = llm.available()
-    if body.model and body.model not in options:
-        raise HTTPException(400, "That model is not available.")
+    lines, left = queue.Queue(), threading.Event()
 
-    def events():
+    def work():  # in its own thread, so the lock is always released, even when the reader closes the page
         with one_at_a_time:
-            llm.use(options[body.model] if body.model else next(iter(options.values())))
             try:
-                store.ready()
-            except Exception as e:  # Milvus Lite raises several types; its files allow one program at a time
-                print(f"index unavailable: {e!r}", flush=True)
-                yield json.dumps({"error": "Can't open the search index. If an evaluation or another copy of PageVouch is running, close it and ask again. If you haven't built the index yet, run the setup step in the README."}) + "\n"
-                return
-            start, state = time.time(), {"question": body.question, "use_graph": True, "use_checker": True}
-            try:
-                for update in agents.build_graph().stream(dict(state), stream_mode="updates"):
-                    for change in update.values():
-                        state.update(change)
-                    step = state["trace"][-1]
-                    yield json.dumps({"step": {"agent": step["agent"], "text": explain(step), "ok": step.get("ok", True)}}) + "\n"
-                yield json.dumps({"answer": present(state, round(time.time() - start, 1))}) + "\n"
-            except Exception as e:  # the stream has started, so the page has to be told here
-                print(f"ask failed: {e!r}", flush=True)
-                yield json.dumps({"error": model_problem(e)}) + "\n"
+                for line in answer(body.question, left):
+                    lines.put(line)
+            finally:
+                lines.put(None)
+
+    async def events():
+        threading.Thread(target=work, daemon=True).start()
+        try:
+            while (line := await run_in_threadpool(lines.get)) is not None:
+                yield json.dumps(line) + "\n"
+        finally:
+            left.set()
 
     return StreamingResponse(events(), media_type="application/x-ndjson")
+
+
+def settings():
+    """What Settings shows. Says whether a key is held, never the key."""
+    m = llm.current()
+    place = {"local": "this computer", "remote": urlsplit(m.url).netloc}.get(m.source) or llm.PROVIDERS.get(m.provider, (urlsplit(m.url).netloc or m.provider,))[0]
+    return {"source": m.source, "provider": m.provider, "url": m.url, "model": m.name, "place": place, "keys": llm.has_keys(), "tested": m == llm.from_text("ollama:qwen3.5:4b"),
+            "providers": [{"id": k, "name": n, "saved": llm.has_key(u)} for k, (n, u) in llm.PROVIDERS.items()]}
+
+
+def fixable(work):
+    try:
+        return work()
+    except llm.ModelError as e:
+        raise HTTPException(400, str(e)) from None
+
+
+@app.post("/api/models")
+def models(c: Choice):
+    return {"models": fixable(lambda: llm.find_models(c.source, c.provider, c.url, c.key.get_secret_value().strip()))[2]}
+
+
+@app.post("/api/settings")
+def save(c: Choice):
+    if not one_at_a_time.acquire(blocking=False):
+        raise HTTPException(409, "A question is still being answered. Save again when it finishes.")
+    try:
+        fixable(lambda: llm.choose(c.source, c.model, c.provider, c.url, c.key.get_secret_value().strip()))
+    finally:
+        one_at_a_time.release()
+    return settings()
+
+
+@app.post("/api/forget-keys")
+def forget():
+    llm.forget_keys()
+    return settings()
 
 
 @app.get("/api/reads")
@@ -212,16 +302,72 @@ def company_list():
             for year in sorted(years, reverse=True)[i % max(len(years), 1):]:
                 question = text.format(name=c["name"], year=year).replace("s's ", "s' ")
                 formula = RATIOS[ratio][0].replace("[Y]", f"[{year}]").replace("[P]", f"[{year - 1}]")
-                if kg.solve(formula, [f["doc"] for f in resolve(question)[0]])[0] is not None:
+                value, used, _ = kg.solve(formula, [f["doc"] for f in resolve(question)[0]])
+                if value is not None and all(shown(f) for f in used):
                     c["questions"].append(question)
                     break
         c["questions"] = c["questions"][:3]
+        facts = annual(c["key"])
+        latest = max((y for y in facts if "revenue" in facts[y] or "net_income" in facts[y]), default=None)
+        c["latest"] = latest and {"year": latest, **{m: millions(facts[latest][m]["value"]) if m in facts[latest] else None for m in ("revenue", "net_income")}}
     return sorted(out.values(), key=lambda c: c["name"].lower())
+
+
+PARTIAL_PAGE = re.compile(r"parent company|guarantee|quarterly results", re.I)
+WRONG_ROW = re.compile(r"attributable to (redeemable |the )?non-?controlling|due within one year", re.I)
+
+
+@lru_cache(maxsize=1)
+def page_tops():
+    return {(p["doc"], p["page"]): p["text"][:400] for p in load_jsonl(PAGES)}
+
+
+def shown(f):
+    """Whether a graph figure is safe to list as the company's own. Some pages cover only the parent, one group or one quarter."""
+    return not PARTIAL_PAGE.search(page_tops().get((f["doc"], f["page"]), "")) and not WRONG_ROW.search(f["row"].split("|")[0])
+
+
+def annual(key):
+    """{year: {line item: fact}} from a company's 10-Ks. Each year comes from the earliest filing that covers it, as first printed."""
+    filings = sorted((f for f in CATALOG.filings if f["key"] == key and f["form"] == "10-K"), key=lambda f: f["year"])
+    out = {}
+    for f in filings:
+        for year in range(f["year"] - 2, f["year"] + 1):
+            for metric, _ in (row for _, rows in STATEMENTS for row in rows):
+                if (fact := kg.fact(f["doc"], metric, year)) and shown(fact):
+                    out.setdefault(year, {}).setdefault(metric, fact)
+    return out
+
+
+def millions(value, places=0):
+    text = f"{abs(value) / 1e6:,.{places}f}"
+    return f"({text})" if value < 0 else text
+
+
+@app.get("/api/company/{key}")
+def company(key: str):
+    if key not in {f["key"] for f in CATALOG.filings}:
+        raise HTTPException(404)
+    facts = annual(key)
+    years = sorted(facts, reverse=True)[:5]
+    places = int(any(f["value"] % 1e6 for y in years for f in facts[y].values()))  # one table, one number of decimals
+    cell = lambda f: f and {"text": millions(f["value"], places), "doc": f["doc"], "metric": f["metric"], "year": f["year"]}  # noqa: E731
+    sections = [{"title": title, "rows": [{"name": text, "cells": [cell(facts[y].get(m)) for y in years]} for m, text in rows if any(m in facts[y] for y in years)]}
+                for title, rows in STATEMENTS]
+    return {"years": years, "sections": [s for s in sections if s["rows"]]}
+
+
+@app.get("/api/figure/{doc}/{metric}/{year}")
+def figure(doc: str, metric: str, year: int):
+    f = kg.fact(doc, metric, year)
+    if not f:
+        raise HTTPException(404)
+    return {"doc": doc, "page": f["page"], "filing": filing(doc), "boxes": boxes(f)}
 
 
 @app.get("/api/start")
 def start():
-    return {"companies": company_list(), "models": list(llm.available()), "filings": len(CATALOG.filings), "results": results()}
+    return {"companies": company_list(), "model": settings(), "filings": len(CATALOG.filings), "results": results()}
 
 
 def results():
@@ -229,7 +375,7 @@ def results():
     out = []
     for system, title in SYSTEMS.items():
         path = RESULTS / f"answers_{system}_test.jsonl"
-        rows = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
         if len(rows) < 87:  # not finished
             continue
         n = Counter(r["grade"] for r in rows if r["group"] != "unanswerable")
@@ -241,7 +387,7 @@ def results():
 @lru_cache(maxsize=64)
 def render(doc, page):
     with pymupdf.open(PDFS / f"{doc}.pdf") as pdf:
-        return pdf[page].get_pixmap(dpi=140).tobytes("png")
+        return pdf[page].get_pixmap(dpi=150, clip=printed_area(pdf[page])).tobytes("png")
 
 
 @app.get("/api/page/{doc}/{page}.png")
