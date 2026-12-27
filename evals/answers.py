@@ -77,7 +77,7 @@ def report(split):
         if a in recs and b in recs:
             pair = [(recs[a][i]["grade"] == "correct", recs[b][i]["grade"] == "correct") for i in sorted(ids) if recs[a][i]["group"] != "unanswerable"]
             won, lost, p = mcnemar(*map(list, zip(*pair, strict=True)))
-            lines.append(f"| {a} vs {b} | {won} | {lost} | {p:.4f} |")
+            lines.append(f"| {a} vs {b} | {won} | {lost} | {'<0.0001' if p < 0.0001 else f'{p:.4f}'} |")
     text = "\n".join(lines)
     (RESULTS / f"summary_{split}.md").write_text(text + "\n")
     print(text)
