@@ -82,7 +82,7 @@ You need:
 - **[Ollama](https://ollama.com/download)**, to run the model for free on your computer. Skip it if you will only use an API key.
 - **About 7 GB of free disk space**, including the model. Linux needs a few GB more, because PyTorch brings its graphics card files. It was built on a Mac with 16 GB of memory.
 
-Setup downloads the 84 filings from FinanceBench and builds the search index. You only do it once.
+Setup downloads the 84 filings from FinanceBench and builds the search index. You only do it once. Installing and setting up took about 10 minutes on that Mac, not counting the model download.
 
 ### macOS
 
