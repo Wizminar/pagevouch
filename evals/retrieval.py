@@ -6,9 +6,9 @@ import json
 import sys
 from pathlib import Path
 
-from creditlens.catalog import resolve
-from creditlens.config import RESULTS
-from creditlens.retrieve import find_pages
+from pagevouch.catalog import resolve
+from pagevouch.config import RESULTS
+from pagevouch.retrieve import find_pages
 
 from .scoring import bootstrap
 

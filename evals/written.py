@@ -8,7 +8,7 @@ import json
 import random
 import sys
 
-from creditlens.config import RESULTS
+from pagevouch.config import RESULTS
 
 SHEET = RESULTS / "written_to_grade.csv"
 KEY = RESULTS / "written_key.json"

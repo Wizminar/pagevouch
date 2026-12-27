@@ -9,8 +9,8 @@ import json
 import re
 from pathlib import Path
 
-from creditlens.catalog import CATALOG
-from creditlens.corpus import questions
+from pagevouch.catalog import CATALOG
+from pagevouch.corpus import questions
 
 EXTRA_NUMBERS = {
     15: (0, "usd"), 16: (9.5, "number"), 28: (2018e6, "usd"), 87: (2.7, "number"), 91: (20e9, "usd"), 92: (13.2e9, "usd"),

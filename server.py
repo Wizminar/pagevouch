@@ -15,10 +15,10 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from creditlens import agents, kg, llm, store
-from creditlens.catalog import CATALOG, find_companies, find_quarter, find_years, resolve
-from creditlens.config import PDFS, RESULTS
-from creditlens.ontology import RATIOS
+from pagevouch import agents, kg, llm, store
+from pagevouch.catalog import CATALOG, find_companies, find_quarter, find_years, resolve
+from pagevouch.config import PDFS, RESULTS
+from pagevouch.ontology import RATIOS
 
 WEB = Path(__file__).with_name("web")
 NAMES = {
@@ -35,9 +35,9 @@ SUGGEST = [
 ]
 SYSTEMS = {
     "baseline": "Plain RAG", "right_filing": "Plus right filing and keyword search", "agent_no_graph": "Plus agents and checker",
-    "agent": "Plus knowledge graph (CreditLens)", "agent_no_checker": "CreditLens without the checker",
+    "agent": "Plus knowledge graph (PageVouch)", "agent_no_checker": "PageVouch without the checker",
 }
-app = FastAPI(title="CreditLens")
+app = FastAPI(title="PageVouch")
 one_at_a_time = threading.Lock()  # one local model, so questions queue
 
 
@@ -171,7 +171,7 @@ def ask(body: Ask):
                 store.ready()
             except Exception as e:  # Milvus Lite raises several types; its files allow one program at a time
                 print(f"index unavailable: {e!r}", flush=True)
-                yield json.dumps({"error": "Can't open the search index. If an evaluation or another copy of CreditLens is running, close it and ask again. If you haven't built the index yet, run the setup step in the README."}) + "\n"
+                yield json.dumps({"error": "Can't open the search index. If an evaluation or another copy of PageVouch is running, close it and ask again. If you haven't built the index yet, run the setup step in the README."}) + "\n"
                 return
             start, state = time.time(), {"question": body.question, "use_graph": True, "use_checker": True}
             try:

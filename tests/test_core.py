@@ -1,13 +1,13 @@
 """Fast tests that need no data, no model and no network."""
 import pytest
 
-from creditlens import agents
-from creditlens.calc import FormulaError, evaluate, references
-from creditlens.catalog import find_years, parse_doc_name, resolve
-from creditlens.corpus import clean_layout, page_scale
-from creditlens.kg import drop_unbalanced, header_years, match_metric, page_facts, parse_number
-from creditlens.ontology import LINE_ITEMS, RATIOS
 from evals.scoring import bootstrap, close, grade, mcnemar
+from pagevouch import agents
+from pagevouch.calc import FormulaError, evaluate, references
+from pagevouch.catalog import find_years, parse_doc_name, resolve
+from pagevouch.corpus import clean_layout, page_scale
+from pagevouch.kg import drop_unbalanced, header_years, match_metric, page_facts, parse_number
+from pagevouch.ontology import LINE_ITEMS, RATIOS
 
 BALANCE = "ACME\nCONSOLIDATED BALANCE SHEETS\n(in millions)\nDecember 31,\n2016 | 2017\nCash and cash equivalents | 10 | 20\nTotal current assets | 40 | 60\nTotal assets | 90 | 100\nTotal current liabilities | 20 | 30"
 

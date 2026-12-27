@@ -1,4 +1,4 @@
-"""Build everything from scratch: python -m creditlens.setup
+"""Build everything from scratch: python -m pagevouch.setup
 
 Each step is skipped if its output already exists. Delete a file under data/ to rebuild it.
 """

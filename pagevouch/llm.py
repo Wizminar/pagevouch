@@ -1,4 +1,4 @@
-"""One place that talks to a model, local or cloud. Set CREDITLENS_LLM="provider:model" or pick one in the app."""
+"""One place that talks to a model, local or cloud. Set PAGEVOUCH_LLM="provider:model" or pick one in the app."""
 import os
 from functools import lru_cache
 

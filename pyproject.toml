@@ -1,5 +1,5 @@
 [project]
-name = "creditlens"
+name = "pagevouch"
 version = "0.1.0"
 description = "Checked question answering over financial filings with Milvus, a small knowledge graph and LangGraph agents"
 requires-python = ">=3.12"
@@ -15,7 +15,7 @@ dev = ["pytest", "ruff"]
 requires = ["setuptools>=70"]
 build-backend = "setuptools.build_meta"
 [tool.setuptools]
-packages = ["creditlens"]
+packages = ["pagevouch"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

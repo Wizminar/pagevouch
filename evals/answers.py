@@ -11,8 +11,8 @@ import sys
 from functools import partial
 from pathlib import Path
 
-from creditlens import agents, baseline
-from creditlens.config import LLM, RESULTS
+from pagevouch import agents, baseline
+from pagevouch.config import LLM, RESULTS
 
 from .scoring import bootstrap, grade, mcnemar
 

@@ -43,7 +43,7 @@ function drawScore() {
   const total = own.right + own.wrong + own.declined;
   const row = (title, r) => { const b = bar(r); b.querySelectorAll("i").forEach((i) => (i.textContent = "")); return h("div", { className: "row" }, h("p", {}, title, h("b", {}, `${r.right} of ${total} right`)), b); };
   $("#panel").replaceChildren(h("h2", {}, "How often is it right?"), h("p", { className: "muted" }, "Both use the same small local model on questions kept back for testing."),
-    row("CreditLens", own), row("Plain RAG", rag), legend(), h("p", { style: "margin-top:16px" }, h("a", { href: "#results" }, "See the test results")));
+    row("PageVouch", own), row("Plain RAG", rag), legend(), h("p", { style: "margin-top:16px" }, h("a", { href: "#results" }, "See the test results")));
 }
 
 function drawCompany(c) {
@@ -142,7 +142,7 @@ function showNote(title, text, ...more) {
 }
 
 function showAnswer(a, steps) {
-  if (a.declined) return showNote("No answer given", a.declined, h("p", { className: "prose muted" }, "CreditLens declines when it can't find the answer, or can't find its figures on the pages."), how(steps, a.seconds));
+  if (a.declined) return showNote("No answer given", a.declined, h("p", { className: "prose muted" }, "PageVouch declines when it can't find the answer, or can't find its figures on the pages."), how(steps, a.seconds));
   const buttons = a.figures.map((f, i) => h("button", { type: "button", className: "fig", "aria-pressed": "false", onclick: () => pick(i) }, h("small", {}, f.name), h("mark", {}, f.value)));
   const used = new Set(a.formula.filter((p) => "figure" in p).map((p) => p.figure));
   const seen = new Set();
@@ -205,12 +205,12 @@ function drawResults() {
   if (!own || !rag) return $("#view-results").replaceChildren(h("h1", {}, "Test results"), h("p", { className: "lead" }, "The held-out test hasn't been run yet. The README shows how."));
   const total = own.right + own.wrong + own.declined;
   $("#view-results").replaceChildren(h("h1", {}, "Test results"),
-    h("p", { className: "lead" }, `CreditLens got ${own.right} of ${total} held-out questions right. Plain RAG with the same local model got ${rag.right}. The questions were kept back until the code was finished, then run once.`),
-    h("div", { className: "card" }, rows.map((r) => h("div", { className: "row" }, h("p", {}, rows.length > 2 || r.system === "baseline" ? r.title : "CreditLens", h("b", {}, `${Math.round(100 * r.right / total)}% right`)), bar(r))), legend()),
+    h("p", { className: "lead" }, `PageVouch got ${own.right} of ${total} held-out questions right. Plain RAG with the same local model got ${rag.right}. The questions were kept back until the code was finished, then run once.`),
+    h("div", { className: "card" }, rows.map((r) => h("div", { className: "row" }, h("p", {}, rows.length > 2 || r.system === "baseline" ? r.title : "PageVouch", h("b", {}, `${Math.round(100 * r.right / total)}% right`)), bar(r))), legend()),
     h("h2", { className: "gap" }, "The cost of answering more"),
-    h("p", { className: "lead" }, `CreditLens also gave ${own.wrong} wrong answers, against ${rag.wrong} for plain RAG, which declined ${rag.declined}. Most mistakes are a wrong formula or conclusion built on real figures, so check the sum and the page.`),
+    h("p", { className: "lead" }, `PageVouch also gave ${own.wrong} wrong answers, against ${rag.wrong} for plain RAG, which declined ${rag.declined}. Most mistakes are a wrong formula or conclusion built on real figures, so check the sum and the page.`),
     h("h2", { className: "gap" }, "Questions the filings can't answer"),
-    h("p", { className: "lead" }, own.refused === rag.refused ? `There were 16 of these. Both systems correctly declined ${own.refused === 16 ? "all of them" : own.refused}.` : `There were 16 of these. CreditLens correctly declined ${own.refused}, and plain RAG ${rag.refused}.`));
+    h("p", { className: "lead" }, own.refused === rag.refused ? `There were 16 of these. Both systems correctly declined ${own.refused === 16 ? "all of them" : own.refused}.` : `There were 16 of these. PageVouch correctly declined ${own.refused}, and plain RAG ${rag.refused}.`));
 }
 
 /* ---------- Views ---------- */

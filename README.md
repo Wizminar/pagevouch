@@ -1,6 +1,6 @@
-# CreditLens
+# PageVouch
 
-Ask a question about a US company's financial filings. CreditLens finds the right pages, works out the answer, and highlights each figure on the page it came from. If it cannot find the answer, or cannot find its figures on the pages, it says so.
+Ask a question about a US company's financial filings. PageVouch finds the right pages, works out the answer, and highlights each figure on the page it came from. If it cannot find the answer, or cannot find its figures on the pages, it says so.
 
 > **Does American Water Works have positive working capital based on FY2022 data?**
 > **No.** Current assets of $1,250 million less current liabilities of $2,811 million is -$1,561 million.
@@ -15,16 +15,16 @@ Pick a company to see its filings and what you can ask.
 
 On 87 held-out questions, run once after the code was frozen, with the same free local model (Qwen 3.5 4B) for both systems:
 
-| Correct answers | Plain RAG | CreditLens |
+| Correct answers | Plain RAG | PageVouch |
 |---|---|---|
 | Numbers and ratios (44) | 14 (32%) | **30 (68%)** |
 | Yes/no (27) | 6 (22%) | **17 (63%)** |
 | Both together (71) | 20 (28%) | **47 (66%)** |
 | Not in the filings, should be declined (16) | 16 | 16 |
 
-CreditLens alone was right on 29 questions and plain RAG alone on 2 (exact McNemar test, p < 0.001).
+PageVouch alone was right on 29 questions and plain RAG alone on 2 (exact McNemar test, p < 0.001).
 
-**The cost: CreditLens also gives more wrong answers, 18 against 2.** Plain RAG declined 49 of the 71 questions, while CreditLens declined 6. So when CreditLens answers it is right 72% of the time (47 of 65), against 91% (20 of 22) for plain RAG. Most of these mistakes are a wrong formula or conclusion built on real figures, which the checker does not catch. That is why the demo shows the formula and the pages.
+**The cost: PageVouch also gives more wrong answers, 18 against 2.** Plain RAG declined 49 of the 71 questions, while PageVouch declined 6. So when PageVouch answers it is right 72% of the time (47 of 65), against 91% (20 of 22) for plain RAG. Most of these mistakes are a wrong formula or conclusion built on real figures, which the checker does not catch. That is why the demo shows the formula and the pages.
 
 Search alone, measured by whether an evidence page is in the top 5 (109 questions):
 
@@ -72,7 +72,7 @@ You need Python 3.12 and [Ollama](https://ollama.com). It was built on a Mac wit
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ollama pull qwen3.5:4b
-python -m creditlens.setup      # downloads 84 filings, builds the index and the graph
+python -m pagevouch.setup      # downloads 84 filings, builds the index and the graph
 python server.py                # then open http://localhost:8000
 ```
 
@@ -110,7 +110,7 @@ These projects were studied first. Each does something well, and each left a gap
 - **The checker proves figures, not reasoning.** It confirms that each number is on the page. It cannot tell that a formula left out a year or that a conclusion is backwards.
 - **The test is small.** Read the confidence intervals, not only the percentages.
 - **The test is not perfectly blind.** The step that matches a question to its filing was checked on all 150 questions, including test ones. It misses the right filing on 6.
-- **References can be debatable.** For AES's inventory turnover the reference gives 9.5, using year-end inventory. CreditLens uses the average and gets 12.1, which is marked wrong.
+- **References can be debatable.** For AES's inventory turnover the reference gives 9.5, using year-end inventory. PageVouch uses the average and gets 12.1, which is marked wrong.
 - **Gaps in the graph.** If a company does not report one input of a ratio, the graph gives no answer for it and the model has to read the pages.
 - **The answer types and the 22 unanswerable questions were added for this project** and have not been independently reviewed. For the figures described as not disclosed, a search of the filings found none.
 - **Not financial advice.** It is a student project covering 84 filings.
@@ -123,4 +123,4 @@ These projects were studied first. Each does something well, and each left a gap
 
 ## Credits
 
-Adapted code, ideas and data licences are listed in [NOTICE.md](NOTICE.md). FinanceBench is CC-BY-NC-4.0, so its questions are for non-commercial use. Company names and logos are trademarks of their owners, and CreditLens is not connected to any of them.
+Adapted code, ideas and data licences are listed in [NOTICE.md](NOTICE.md). FinanceBench is CC-BY-NC-4.0, so its questions are for non-commercial use. Company names and logos are trademarks of their owners, and PageVouch is not connected to any of them.

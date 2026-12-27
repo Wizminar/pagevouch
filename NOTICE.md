@@ -2,7 +2,7 @@
 
 **Adapted code**
 
-- `creditlens/calc.py`: the allow-listed arithmetic evaluator follows `research_agent/tools/calculator.py` in
+- `pagevouch/calc.py`: the allow-listed arithmetic evaluator follows `research_agent/tools/calculator.py` in
   [Shrey-Vhr/company-research-agent](https://github.com/Shrey-Vhr/company-research-agent), extended with `metric[year]`
   references, functions and bounded powers.
 
