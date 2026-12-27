@@ -5,60 +5,91 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PageVouch</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.menu = localStorage.getItem("menu") === "top" ? "top" : "side";</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<aside class="side">
-  <a class="brand" href="#ask"><img src="mark.svg" alt="" width="30" height="30">PageVouch</a>
-  <div class="menu">
+<header class="menu">
+  <a class="brand" href="#ask"><img src="mark.svg" alt="" width="26" height="26">PageVouch</a>
+  <div class="panel">
     <nav aria-label="Main">
-      <a href="#ask" data-view="ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Ask</a>
-      <a href="#results" data-view="results"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>Test results</a>
-      <a href="#how" data-view="how"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4m0 4a4 4 0 0 1-4 4H7"/></svg>How it works</a>
+      <a href="#ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Ask</a>
+      <a href="#companies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5h9v15M13 10h7v10M3 20h18M7 9h3M7 13h3M7 17h3M16 14h1M16 17h1"/></svg>Companies</a>
+      <a href="#results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>Test results</a>
+      <a href="#method"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Method</a>
+      <a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>Settings</a>
     </nav>
-    <section id="recent" class="recent" hidden><h2>Recent</h2><ul></ul></section>
-    <footer id="status"></footer>
+    <section class="recent side" hidden><h2>Recent</h2><ul></ul></section>
+    <div class="foot">
+      <a id="using" href="#settings"></a>
+      <button id="layout" type="button"></button>
+    </div>
   </div>
-</aside>
+</header>
 
 <main id="main" tabindex="-1">
   <section id="view-ask">
-    <h1>Ask the filings.</h1>
+    <h1>Ask about a filing</h1>
     <form id="composer" class="composer">
       <label class="hidden" for="q">Your question</label>
-      <textarea id="q" rows="2" maxlength="2000" placeholder="What was General Mills' free cash flow in FY2020?"></textarea>
-      <div class="bar">
-        <div id="reads" class="reads" aria-live="polite"></div>
-        <select id="model" aria-label="Model" hidden></select>
-        <button class="go" type="submit">Ask</button>
-      </div>
+      <textarea id="q" rows="1" maxlength="2000" placeholder="What was General Mills' free cash flow in FY2020?"></textarea>
+      <button class="go" type="submit">Ask</button>
     </form>
-    <div id="examples" class="examples"></div>
-    <div id="answer" class="answer" hidden></div>
-    <div id="home" class="home">
-      <section class="companies" aria-labelledby="co-title">
-        <header><h2 id="co-title">Companies</h2><input id="find" type="search" placeholder="Find a company" aria-label="Find a company"></header>
-        <div id="grid" class="grid"></div>
-        <p id="none" class="muted" hidden>No company matches. PageVouch only knows the companies listed here.</p>
+    <dl id="reads" class="reads" aria-live="polite"></dl>
+    <div id="answer" hidden></div>
+    <div id="home" class="two">
+      <section>
+        <h2>Example questions</h2>
+        <table class="list"><thead><tr><th>Question</th><th>What it shows</th></tr></thead><tbody id="examples"></tbody></table>
+        <div class="recent page" hidden>
+          <h2>Your recent questions</h2>
+          <table class="list"><tbody id="recent"></tbody></table>
+        </div>
       </section>
-      <aside id="panel" class="card panel" aria-live="polite"></aside>
+      <section id="score"></section>
     </div>
   </section>
+
+  <section id="view-companies" hidden></section>
   <section id="view-results" hidden></section>
-  <section id="view-how" hidden>
-    <h1>How it works</h1>
+
+  <section id="view-method" hidden>
+    <h1>Method</h1>
     <p class="lead">The model decides what to look for and reads text. Code does everything that has to be exact.</p>
-    <ol class="flow card">
-      <li><h2>Planner</h2><p>Works out which company and year you mean, picks the filings, and writes a formula if the answer needs one.</p></li>
-      <li><h2>Retriever</h2><p>Searches those filings by meaning and by keyword, and looks up figures in a knowledge graph built from the printed statements.</p></li>
-      <li><h2>Analyst</h2><p>Uses the graph's figures when it has them all. Otherwise it reads the pages and lists every figure it relied on. Code does the sums.</p></li>
-      <li><h2>Checker</h2><p>Looks for each figure on the page it came from. If one is missing, the question goes back once. After that, PageVouch declines to answer.</p></li>
-    </ol>
-    <h2 class="gap">What to watch for</h2>
-    <p class="lead">The checker proves the figures, not the reasoning. A formula can still leave something out, so look at the sum and the page before you rely on an answer. This is a student project, not financial advice.</p>
-    <p class="muted">Company names and logos belong to their owners. PageVouch is not connected to any of them.</p>
+    <table class="data words">
+      <thead><tr><th>Step</th><th>What happens</th><th>Done by</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. Plan</th><td>Works out which company and year you mean, picks the filings, and writes a formula if the answer needs one.</td><td>Code and model</td></tr>
+        <tr><th scope="row">2. Retrieve</th><td>Searches those filings by meaning and by keyword, and looks up figures in a knowledge graph built from the printed statements.</td><td>Code</td></tr>
+        <tr><th scope="row">3. Answer</th><td>Uses the graph's figures when it has them all. Otherwise it reads the pages and lists every figure it relied on. Code does the sums.</td><td>Code and model</td></tr>
+        <tr><th scope="row">4. Check</th><td>Looks for each figure on the page it came from. If one is missing, the question goes back once. After that, PageVouch declines to answer.</td><td>Code</td></tr>
+      </tbody>
+    </table>
+    <h2>What the check does not cover</h2>
+    <p class="lead">It confirms the figures, not the reasoning. A formula can still leave something out, so look at the calculation and the page before you rely on an answer.</p>
+    <p class="note">This is a student project, not financial advice. Company names and logos belong to their owners. PageVouch is not connected to any of them.</p>
+  </section>
+
+  <section id="view-settings" hidden>
+    <h1>Settings</h1>
+    <p id="inuse" class="lead" aria-live="polite"></p>
+    <form id="settings" class="settings">
+      <fieldset>
+        <legend>Where the model runs</legend>
+        <label class="choice"><input type="radio" name="source" value="local"><span><b>This computer</b> Free, through Ollama. Nothing leaves this machine.</span></label>
+        <label class="choice"><input type="radio" name="source" value="remote"><span><b>Another server</b> A model you run elsewhere, such as Ollama, vLLM or LM Studio on another machine.</span></label>
+        <label class="choice"><input type="radio" name="source" value="key"><span><b>API key</b> A paid provider such as Anthropic, OpenAI, Google Gemini or Groq.</span></label>
+      </fieldset>
+      <div class="field" data-for="key"><label for="provider">Provider</label><select id="provider"></select></div>
+      <div class="field" data-for="url"><label for="url">Server address</label><input id="url" type="url" autocomplete="off" spellcheck="false"></div>
+      <div class="field" data-for="secret"><label for="key">API key</label><div><input id="key" type="password" autocomplete="off" spellcheck="false"><p id="keynote" class="note"></p></div></div>
+      <div class="field"><span></span><button id="find" class="plain" type="button">Find models</button></div>
+      <div class="field"><label for="model">Model</label><select id="model" disabled></select></div>
+      <p id="sends" class="note"></p>
+      <p id="said" class="said" role="status"></p>
+      <div class="actions"><button id="save" class="go" type="submit" disabled>Use this model</button><button id="forget" class="plain" type="button" hidden>Forget saved keys</button></div>
+    </form>
   </section>
 </main>
 <script src="app.js" type="module"></script>

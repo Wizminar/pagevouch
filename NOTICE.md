@@ -25,10 +25,6 @@
 - [FinanceBench](https://github.com/patronus-ai/financebench) (Islam et al., 2023), CC-BY-NC-4.0. Filings are downloaded, not included.
   `evals/gold/financebench.json` holds its questions and answers with annotations added here, under the same licence.
 
-**Font**
-
-- [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk), SIL Open Font License 1.1.
-
 **Company logos**
 
 Used only to identify the companies. They are trademarks of their owners, who have no connection to this project. The files come from
