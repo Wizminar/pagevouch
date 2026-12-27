@@ -6,7 +6,7 @@ DATA = Path(os.getenv("CREDITLENS_DATA", ROOT / "data"))
 PDFS = DATA / "pdfs"
 PAGES = DATA / "pages.jsonl"
 CHUNKS = DATA / "chunks.jsonl"
-MILVUS_URI = os.getenv("MILVUS_URI", str(DATA / "milvus.db"))  # file path = Milvus Lite, http://... = server
+MILVUS_URI = os.getenv("CREDITLENS_MILVUS", str(DATA / "milvus.db"))  # file path = Milvus Lite, http://... = server
 GRAPH = DATA / "graph.json"
 RESULTS = ROOT / "results"
 
