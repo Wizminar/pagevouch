@@ -22,7 +22,7 @@ def main():
         store.ready()
     except Exception:  # Milvus raises several types when the collection does not exist yet
         store.build()
-    print("Ready. Start the demo with: streamlit run app.py")
+    print("Ready. Start the demo with: python server.py")
 
 
 if __name__ == "__main__":
