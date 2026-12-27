@@ -7,7 +7,7 @@
 html { background: #fff; color: var(--ink); font: 400 14px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; scrollbar-gutter: stable; }
 body { margin: 0; }
 h1, h2, p, ul, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
-h1 { font-size: 22px; font-weight: 700; line-height: 1.25; }
+h1 { font-size: 21px; font-weight: 500; line-height: 1.25; }
 h2 { font-size: 15px; font-weight: 700; margin: 28px 0 8px; }
 button, input, textarea, select { font: inherit; color: inherit; border-radius: 2px; }
 button { cursor: pointer; }
@@ -22,15 +22,15 @@ a { color: var(--green); }
 
 /* Menu: a sidebar by default, or a bar across the top */
 .menu a { text-decoration: none; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 500; } .brand svg { width: 18px; height: 18px; fill: none; stroke: var(--green); stroke-width: 1.6; }
 nav a { display: flex; align-items: center; } nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 #layout { border: 0; background: none; padding: 0; text-align: left; font-size: 13px; } #layout:hover, #using:hover { text-decoration: underline; }
 #using { font-size: 13px; }
 
 [data-menu=side] body { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
 [data-menu=side] .menu { position: sticky; top: 0; height: 100vh; background: var(--band); border-right: 1px solid var(--rule); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-[data-menu=side] .brand, [data-menu=side] .panel { background: #fff; border: 1px solid var(--rule); border-radius: 4px; }
-[data-menu=side] .brand { padding: 13px 14px; color: var(--ink); }
+[data-menu=side] .panel { background: #fff; border: 1px solid var(--rule); border-radius: 4px; }
+[data-menu=side] .brand { padding: 8px 18px 6px; color: var(--ink); }
 [data-menu=side] .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px; }
 [data-menu=side] nav a { gap: 11px; padding: 8px 10px; color: var(--ink); }
 [data-menu=side] nav a:hover { background: var(--band); }
@@ -42,7 +42,7 @@ nav a { display: flex; align-items: center; } nav svg { width: 18px; height: 18p
 
 [data-menu=top] .menu { background: var(--green); display: flex; gap: 32px; padding: 0 28px; min-height: 48px; }
 [data-menu=top] .menu :is(a, button) { color: #fff; } [data-menu=top] .menu :focus-visible { outline-color: #fff; outline-offset: -4px; }
-[data-menu=top] .brand img, [data-menu=top] nav svg, [data-menu=top] .recent.side { display: none; }
+[data-menu=top] .brand svg { stroke: #fff; } [data-menu=top] nav svg, [data-menu=top] .recent.side { display: none; }
 [data-menu=top] .panel { flex: 1; display: flex; } [data-menu=top] nav { display: flex; }
 [data-menu=top] nav a { padding: 3px 14px 0; border-bottom: 3px solid transparent; } [data-menu=top] nav a:hover { background: #0e5e4b; }
 [data-menu=top] nav a[aria-current] { border-bottom-color: #fff; font-weight: 700; }
@@ -86,7 +86,7 @@ input[type=search] { width: 240px; }
 .asks li { list-style: none; border-bottom: 1px solid var(--rule); padding: 8px 10px; } .asks { border-top: 1px solid var(--rule); }
 
 /* An answer is set out like a line of a statement: figures ruled off above a double-ruled total. */
-.verdict { font-size: 28px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
+.verdict { font-size: 28px; font-weight: 500; line-height: 1.2; margin-top: 4px; }
 .answer { margin-top: 24px; border-top: 1px solid #8b989d; padding-top: 20px; } .answer .prose { margin-top: 8px; max-width: 64ch; }
 .answer .logo { height: 34px; }
 .statement { margin-top: 18px; } .statement td { cursor: pointer; } .statement td:first-child { width: 20px; padding-right: 0; color: var(--soft); }
@@ -122,7 +122,7 @@ details { margin-top: 20px; } summary { cursor: pointer; color: var(--green); } 
 @media (max-width: 760px) {
   html[data-menu] body { display: block; } html[data-menu] .menu { position: static; height: auto; display: block; padding: 0; border: 0; border-bottom: 1px solid var(--rule); background: #fff; }
   html[data-menu] .menu :is(.brand, .panel) { border: 0; padding: 0; display: block; } html[data-menu] .menu .brand { display: flex; padding: 10px 16px 4px; } html[data-menu] .menu :is(a, .brand) { color: var(--ink); }
-  html[data-menu] .brand img { display: block; } html[data-menu] nav { display: flex; overflow-x: auto; padding: 0 6px; } html[data-menu] nav svg, .recent.side, #layout { display: none; }
+  html[data-menu] .brand svg { stroke: var(--green); } html[data-menu] nav { display: flex; overflow-x: auto; padding: 0 6px; } html[data-menu] nav svg, .recent.side, #layout { display: none; }
   html[data-menu] nav a { padding: 9px 10px; white-space: nowrap; background: none !important; border: 0; } html[data-menu] nav a[aria-current] { color: var(--green); box-shadow: inset 0 -3px var(--green); }
   html[data-menu] .foot { display: block; margin: 0; padding: 6px 16px 8px; border-top: 1px solid var(--rule); } html[data-menu] .recent.page:not([hidden]) { display: block; }
   html[data-menu] main { padding: 18px 16px 48px; } .opt { display: none; } .bar { flex-direction: column; align-items: stretch; } input[type=search] { width: 100%; } input, select, .composer textarea { font-size: 16px; }
