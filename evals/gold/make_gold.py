@@ -50,7 +50,7 @@ def main():
             "doc": q["doc_name"], "pages": sorted({e["evidence_page_num"] for e in q["evidence"]}), "target": target,
             "category": q["question_type"],
         })
-    Path(__file__).with_name("financebench.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    Path(__file__).with_name("financebench.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     for s in ("dev", "test"):
         rows = [r for r in out if r["split"] == s]
         kinds = [r["target"]["type"] if r["target"] else "text" for r in rows]

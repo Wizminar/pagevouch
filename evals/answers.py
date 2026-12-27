@@ -28,11 +28,11 @@ PAIRS = [("right_filing", "baseline"), ("agent_no_graph", "right_filing"), ("age
 
 
 def dataset(split):
-    everything = json.loads((HERE / "financebench.json").read_text())
+    everything = json.loads((HERE / "financebench.json").read_text(encoding="utf-8"))
     if split == "written":
         return random.Random(7).sample([r for r in everything if not r["target"] and r["split"] == "test"], 15)
     rows = [r for r in everything if r["target"]]
-    rows += [{**r, "target": None, "category": "unanswerable", "answer": "(not in the filings)"} for r in json.loads((HERE / "unanswerable.json").read_text())]
+    rows += [{**r, "target": None, "category": "unanswerable", "answer": "(not in the filings)"} for r in json.loads((HERE / "unanswerable.json").read_text(encoding="utf-8"))]
     return [r for r in rows if r["split"] == split]
 
 
@@ -44,13 +44,13 @@ def run(system, split, limit=None):
     """Appends one JSON line per question and skips ones already done, so a stopped run resumes."""
     path = RESULTS / f"answers_{system}_{split}.jsonl"
     path.parent.mkdir(exist_ok=True)
-    done = {json.loads(line)["id"] for line in path.read_text().splitlines()} if path.exists() else set()
+    done = {json.loads(line)["id"] for line in path.read_text(encoding="utf-8").splitlines()} if path.exists() else set()
     for r in dataset(split)[:limit]:
         if r["id"] in done:
             continue
         pred = SYSTEMS[system](r["question"])
         rec = {"id": r["id"], "group": "written" if split == "written" else group(r), "grade": "ungraded" if split == "written" else grade(pred, r["target"]), "question": r["question"], "reference": r["answer"], "target": r["target"], "model": LLM, "prediction": pred}
-        with open(path, "a") as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
         print(f"{r['id']} {rec['group']:12} {rec['grade']:11} {pred['seconds']:5}s  {pred.get('route', '')}", flush=True)
 
@@ -60,7 +60,7 @@ def report(split):
     for s in SYSTEMS:
         path = RESULTS / f"answers_{s}_{split}.jsonl"
         if path.exists():
-            recs[s] = {r["id"]: r for r in map(json.loads, path.read_text().splitlines())}
+            recs[s] = {r["id"]: r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
     ids = set.intersection(*(set(r) for r in recs.values()))
     lines = [f"{split} split, model {LLM}, {len(ids)} questions answered by every system", "", "| System | Questions | n | Correct (95% CI) | Wrong | of which wrong scale | Abstained | Median s |", "|---|---|---|---|---|---|---|---|"]
     for s, by_id in recs.items():
@@ -79,7 +79,7 @@ def report(split):
             won, lost, p = mcnemar(*map(list, zip(*pair, strict=True)))
             lines.append(f"| {a} vs {b} | {won} | {lost} | {'<0.0001' if p < 0.0001 else f'{p:.4f}'} |")
     text = "\n".join(lines)
-    (RESULTS / f"summary_{split}.md").write_text(text + "\n")
+    (RESULTS / f"summary_{split}.md").write_text(text + "\n", encoding="utf-8")
     print(text)
 
 

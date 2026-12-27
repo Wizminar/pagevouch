@@ -18,7 +18,7 @@ PAIR = ("baseline", "agent")
 def sheet():
     if SHEET.exists():
         sys.exit(f"{SHEET} already exists. Move it first, so finished grading is not overwritten.")
-    recs = {s: {r["id"]: r for r in map(json.loads, (RESULTS / f"answers_{s}_written.jsonl").read_text().splitlines())} for s in PAIR}
+    recs = {s: {r["id"]: r for r in map(json.loads, (RESULTS / f"answers_{s}_written.jsonl").read_text(encoding="utf-8").splitlines())} for s in PAIR}
     rng, key, rows = random.Random(11), {}, []
     for qid, r in recs["agent"].items():
         order = rng.sample(PAIR, 2)
@@ -30,12 +30,12 @@ def sheet():
         w = csv.DictWriter(f, rows[0])
         w.writeheader()
         w.writerows(rows)
-    KEY.write_text(json.dumps(key))
+    KEY.write_text(json.dumps(key), encoding="utf-8")
     print(f"{len(rows)} questions written to {SHEET}")
 
 
 def score():
-    key, points = json.loads(KEY.read_text()), {s: [] for s in PAIR}
+    key, points = json.loads(KEY.read_text(encoding="utf-8")), {s: [] for s in PAIR}
     for row in csv.DictReader(open(SHEET, encoding="utf-8-sig")):
         for i, system in enumerate(key[row["id"]], 1):
             if row[f"score_{i}"].strip() not in ("0", "1", "2"):

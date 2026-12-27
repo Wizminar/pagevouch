@@ -19,15 +19,22 @@ def questions():
     return load_jsonl(DATA / "financebench_open_source.jsonl")
 
 
+def fetch(url, path):
+    """Download beside the target, then rename, so a broken download is never mistaken for a finished one."""
+    part = path.with_name(path.name + ".part")
+    urllib.request.urlretrieve(url, part)
+    part.replace(path)
+
+
 def download():
     """Fetch FinanceBench (CC-BY-NC-4.0) from its own repository; nothing is redistributed here."""
     PDFS.mkdir(parents=True, exist_ok=True)
     for name in ("financebench_open_source.jsonl", "financebench_document_information.jsonl"):
         if not (DATA / name).exists():
-            urllib.request.urlretrieve(f"{RAW}/data/{name}", DATA / name)
+            fetch(f"{RAW}/data/{name}", DATA / name)
     todo = [d for d in sorted({q["doc_name"] for q in questions()}) if not (PDFS / f"{d}.pdf").exists()]
     with ThreadPoolExecutor(8) as pool:
-        list(pool.map(lambda d: urllib.request.urlretrieve(f"{RAW}/pdfs/{d}.pdf", PDFS / f"{d}.pdf"), todo))
+        list(pool.map(lambda d: fetch(f"{RAW}/pdfs/{d}.pdf", PDFS / f"{d}.pdf"), todo))
 
 
 def clean_layout(text):
@@ -54,10 +61,12 @@ def _read_pdf(doc):
 
 def extract_pages():
     docs = sorted(p.stem for p in PDFS.glob("*.pdf"))
-    with ProcessPoolExecutor(6) as pool, open(PAGES, "w", encoding="utf-8") as out:
+    part = PAGES.with_name(PAGES.name + ".part")
+    with ProcessPoolExecutor(6) as pool, open(part, "w", encoding="utf-8") as out:
         for pages in pool.map(_read_pdf, docs):
             for page in pages:
                 out.write(json.dumps(page, ensure_ascii=False) + "\n")
+    part.replace(PAGES)
 
 
 SCALE = re.compile(r"\b(?:in|\$)?\s*\(?(?:in\s+)?(thousands|millions|billions)\b", re.I)
@@ -96,12 +105,13 @@ def chunk_page(page, meta):
 def build_chunks():
     from .catalog import CATALOG
 
-    n = 0
-    with open(CHUNKS, "w", encoding="utf-8") as out:
+    n, part = 0, CHUNKS.with_name(CHUNKS.name + ".part")
+    with open(part, "w", encoding="utf-8") as out:
         for page in load_jsonl(PAGES):
             if len(page["text"]) < 40:
                 continue
             for c in chunk_page(page, CATALOG[page["doc"]]):
                 out.write(json.dumps({"id": n, **c}, ensure_ascii=False) + "\n")
                 n += 1
+    part.replace(CHUNKS)
     return n

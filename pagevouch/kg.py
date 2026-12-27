@@ -135,14 +135,14 @@ def build():
             g.add_edge(f"filing:{doc}", node, key="REPORTS")
             g.add_edge(node, f"item:{fact['metric']}", key="OF")
             g.add_edge(node, page, key="ON")
-    GRAPH.write_text(json.dumps(nx.node_link_data(g, edges="edges")))
+    GRAPH.write_text(json.dumps(nx.node_link_data(g, edges="edges")), encoding="utf-8")
     load.cache_clear()
     return g
 
 
 @lru_cache(maxsize=1)
 def load():
-    return nx.node_link_graph(json.loads(GRAPH.read_text()), edges="edges")
+    return nx.node_link_graph(json.loads(GRAPH.read_text(encoding="utf-8")), edges="edges")
 
 
 def fact(doc, metric, year):

@@ -12,7 +12,7 @@ from pagevouch.retrieve import find_pages
 
 from .scoring import bootstrap
 
-GOLD = json.loads(Path(__file__).with_name("gold").joinpath("financebench.json").read_text())
+GOLD = json.loads(Path(__file__).with_name("gold").joinpath("financebench.json").read_text(encoding="utf-8"))
 K = 5
 SETUPS = {
     "dense": {"mode": "dense"},
@@ -47,7 +47,7 @@ def main():
         page = stats["page"]
         print(f"{label:42} {stats['doc'][0]:.3f}          {page[0]:.3f} ({page[1]:.2f}-{page[2]:.2f})   {stats['all'][0]:.3f}", flush=True)
     RESULTS.mkdir(exist_ok=True)
-    (RESULTS / f"retrieval_{split}.json").write_text(json.dumps(report, indent=1))
+    (RESULTS / f"retrieval_{split}.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
