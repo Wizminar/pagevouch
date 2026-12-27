@@ -18,12 +18,17 @@ EXAMPLES = {
     "Two statements": "What is General Mills' free cash flow for FY2020?",
     "Not in the filings": "How much profit did PepsiCo make from Doritos in FY2022?",
 }
+NAMES = {"Aes": "AES", "Amd": "AMD", "Bestbuy": "Best Buy", "Coca Cola": "Coca-Cola", "Cvs": "CVS Health", "Jpmorgan": "JPMorgan", "Mgm": "MGM Resorts", "Paypal": "PayPal", "Pepsico": "PepsiCo"}
 UNIT_WORDS = {"usd_thousands": "thousand", "usd_millions": "million", "usd_billions": "billion"}
+
+
+def company(f):
+    return NAMES.get(f["company"], f["company"])
 
 
 def filing(doc):
     f = CATALOG[doc]
-    return f"{f['company']} {f['form']}, {f['period_label']}"
+    return f"{company(f)} {f['form']}, {f['period_label']}"
 
 
 def printed(figure):
@@ -85,7 +90,7 @@ def explain(step):
 def show_answer(r):
     if r["status"] == "abstained":
         st.warning(f"**No answer given.** {r['text']}")
-        st.caption("CreditLens declines when it cannot find or verify an answer.")
+        st.caption("CreditLens declines when it cannot find the answer or cannot find its figures on the pages.")
     else:
         headline = {"yes": "Yes", "no": "No"}.get(r.get("verdict"))
         if r.get("value") is not None and not headline:
@@ -121,7 +126,7 @@ def show_answer(r):
 
 st.set_page_config(page_title="CreditLens", layout="centered")
 st.title("CreditLens")
-st.write(f"Ask about {len(CATALOG.filings)} US company filings. Every figure is checked against the page it came from, and if an answer can't be verified, you're told so.")
+st.write(f"Ask about {len(CATALOG.filings)} US company filings. Every figure used is checked against the page it came from. The reasoning can still be wrong, so the pages and the formula are shown for you to check.")
 
 with st.sidebar:
     options = llm.available()
@@ -130,7 +135,7 @@ with st.sidebar:
         st.caption("Set ANTHROPIC_API_KEY to add the cloud model.")
     st.divider()
     st.markdown("**Companies**")
-    st.caption(", ".join(sorted({f["company"] for f in CATALOG.filings})))
+    st.caption(", ".join(sorted({company(f) for f in CATALOG.filings}, key=str.lower)))
 
 ask_tab, results_tab = st.tabs(["Ask", "Test results"])
 with ask_tab:
