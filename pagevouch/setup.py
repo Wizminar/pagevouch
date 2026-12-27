@@ -18,9 +18,7 @@ def main():
     if not GRAPH.exists():
         kg.build()
     print("4/4 Embedding chunks into Milvus")
-    try:
-        store.ready()
-    except Exception:  # Milvus raises several types when the collection does not exist yet
+    if not store.complete():
         store.build()
     print("Ready. Start the demo with: python server.py")
 

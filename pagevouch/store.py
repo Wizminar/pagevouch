@@ -94,6 +94,16 @@ def build(batch=128):
     return len(rows)
 
 
+def complete():
+    """Whether every chunk is in the index. An interrupted build leaves some out."""
+    if not client().has_collection(COLLECTION):
+        return False
+    client().load_collection(COLLECTION)
+    rows = client().query(COLLECTION, filter="id >= 0", output_fields=["count(*)"])[0]["count(*)"]
+    with open(CHUNKS, encoding="utf-8") as f:
+        return rows == sum(1 for _ in f)
+
+
 @lru_cache(maxsize=1)
 def ready():
     client().load_collection(COLLECTION)  # a collection reopened from disk must be loaded before it can be searched
