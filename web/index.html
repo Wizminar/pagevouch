@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreditLens</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <a class="brand" href="#ask"><img src="mark.svg" alt="" width="30" height="30">CreditLens</a>
+  <div class="menu">
+    <nav aria-label="Main">
+      <a href="#ask" data-view="ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Ask</a>
+      <a href="#results" data-view="results"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>Test results</a>
+      <a href="#how" data-view="how"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4m0 4a4 4 0 0 1-4 4H7"/></svg>How it works</a>
+    </nav>
+    <section id="recent" class="recent" hidden><h2>Recent</h2><ul></ul></section>
+    <footer id="status"></footer>
+  </div>
+</aside>
+
+<main id="main" tabindex="-1">
+  <section id="view-ask">
+    <h1>Ask the filings.</h1>
+    <form id="composer" class="composer">
+      <label class="hidden" for="q">Your question</label>
+      <textarea id="q" rows="2" maxlength="2000" placeholder="What was General Mills' free cash flow in FY2020?"></textarea>
+      <div class="bar">
+        <div id="reads" class="reads" aria-live="polite"></div>
+        <select id="model" aria-label="Model" hidden></select>
+        <button class="go" type="submit">Ask</button>
+      </div>
+    </form>
+    <div id="examples" class="examples"></div>
+    <div id="answer" class="answer" hidden></div>
+    <div id="home" class="home">
+      <section class="companies" aria-labelledby="co-title">
+        <header><h2 id="co-title">Companies</h2><input id="find" type="search" placeholder="Find a company" aria-label="Find a company"></header>
+        <div id="grid" class="grid"></div>
+        <p id="none" class="muted" hidden>No company matches. CreditLens only knows the companies listed here.</p>
+      </section>
+      <aside id="panel" class="card panel" aria-live="polite"></aside>
+    </div>
+  </section>
+  <section id="view-results" hidden></section>
+  <section id="view-how" hidden>
+    <h1>How it works</h1>
+    <p class="lead">The model decides what to look for and reads text. Code does everything that has to be exact.</p>
+    <ol class="flow card">
+      <li><h2>Planner</h2><p>Works out which company and year you mean, picks the filings, and writes a formula if the answer needs one.</p></li>
+      <li><h2>Retriever</h2><p>Searches those filings by meaning and by keyword, and looks up figures in a knowledge graph built from the printed statements.</p></li>
+      <li><h2>Analyst</h2><p>Uses the graph's figures when it has them all. Otherwise it reads the pages and lists every figure it relied on. Code does the sums.</p></li>
+      <li><h2>Checker</h2><p>Looks for each figure on the page it came from. If one is missing, the question goes back once. After that, CreditLens declines to answer.</p></li>
+    </ol>
+    <h2 class="gap">What to watch for</h2>
+    <p class="lead">The checker proves the figures, not the reasoning. A formula can still leave something out, so look at the sum and the page before you rely on an answer. This is a student project, not financial advice.</p>
+    <p class="muted">Company names and logos belong to their owners. CreditLens is not connected to any of them.</p>
+  </section>
+</main>
+<script src="app.js" type="module"></script>
+</body>
+</html>
