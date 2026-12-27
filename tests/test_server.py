@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -23,3 +24,9 @@ def test_only_known_filings_are_served(path):
 
 def test_unknown_model_is_refused():
     assert TestClient(server.app).post("/api/ask", json={"question": "Any question", "model": "nope"}).status_code == 400
+
+
+def test_a_stopped_model_is_explained():
+    assert "start Ollama" in server.model_problem(httpx.ConnectError("refused"))
+    assert "start Ollama" in server.model_problem(ConnectionError())
+    assert "server log" in server.model_problem(RuntimeError("x"))

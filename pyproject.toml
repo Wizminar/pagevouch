@@ -4,12 +4,12 @@ version = "0.1.0"
 description = "Checked question answering over financial filings with Milvus, a small knowledge graph and LangGraph agents"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi", "langchain>=1", "langchain-ollama", "langgraph>=1", "milvus-lite", "networkx", "numpy",
+  "fastapi", "httpx", "langchain>=1", "langchain-ollama", "langgraph>=1", "milvus-lite", "networkx", "numpy",
   "pydantic>=2", "pymilvus>=2.5", "pymupdf", "PyStemmer", "sentence-transformers>=5", "uvicorn",
 ]
 [project.optional-dependencies]
 cloud = ["langchain-anthropic", "langchain-openai"]
-dev = ["httpx", "pytest", "ruff"]
+dev = ["pytest", "ruff"]
 
 [build-system]
 requires = ["setuptools>=70"]

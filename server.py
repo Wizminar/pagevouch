@@ -7,6 +7,7 @@ from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
+import httpx
 import pymupdf
 import uvicorn
 from fastapi import FastAPI, HTTPException, Response
@@ -147,6 +148,15 @@ class Ask(BaseModel):
     model: str | None = None
 
 
+def model_problem(error):
+    """What to tell the reader when the model fails. The Ollama client raises httpx errors as well as ConnectionError."""
+    if isinstance(error, (ConnectionError, httpx.ConnectError)):
+        return "Can't reach the model. If you use the local one, start Ollama, then ask again."
+    if getattr(error, "status_code", None) == 404:
+        return "That model isn't installed. Run: ollama pull qwen3.5:4b"
+    return "Something went wrong while answering. The server log has the details."
+
+
 @app.post("/api/ask")
 def ask(body: Ask):
     """Streams one JSON line per agent step, then the answer."""
@@ -160,7 +170,7 @@ def ask(body: Ask):
             try:
                 store.ready()
             except Exception as e:  # Milvus Lite raises several types; its files allow one program at a time
-                print(f"index unavailable: {e!r}")
+                print(f"index unavailable: {e!r}", flush=True)
                 yield json.dumps({"error": "Can't open the search index. If an evaluation or another copy of CreditLens is running, close it and ask again. If you haven't built the index yet, run the setup step in the README."}) + "\n"
                 return
             start, state = time.time(), {"question": body.question, "use_graph": True, "use_checker": True}
@@ -171,11 +181,9 @@ def ask(body: Ask):
                     step = state["trace"][-1]
                     yield json.dumps({"step": {"agent": step["agent"], "text": explain(step), "ok": step.get("ok", True)}}) + "\n"
                 yield json.dumps({"answer": present(state, round(time.time() - start, 1))}) + "\n"
-            except ConnectionError:
-                yield json.dumps({"error": "Can't reach the local model. Start Ollama, then ask again."}) + "\n"
             except Exception as e:  # the stream has started, so the page has to be told here
-                print(f"ask failed: {e!r}")
-                yield json.dumps({"error": "Something went wrong while answering. The server log has the details."}) + "\n"
+                print(f"ask failed: {e!r}", flush=True)
+                yield json.dumps({"error": model_problem(e)}) + "\n"
 
     return StreamingResponse(events(), media_type="application/x-ndjson")
 
