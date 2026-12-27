@@ -1,0 +1,27 @@
+[project]
+name = "creditlens"
+version = "0.1.0"
+description = "Checked question answering over financial filings with Milvus, a small knowledge graph and LangGraph agents"
+requires-python = ">=3.12"
+dependencies = [
+  "langchain>=1", "langchain-ollama", "langgraph>=1", "milvus-lite", "networkx", "numpy",
+  "pydantic>=2", "pymilvus>=2.5", "pymupdf", "PyStemmer", "sentence-transformers>=5", "streamlit",
+]
+[project.optional-dependencies]
+cloud = ["langchain-anthropic", "langchain-openai"]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["creditlens"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+[tool.ruff]
+line-length = 180
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]  # pattern tables read better on one line
