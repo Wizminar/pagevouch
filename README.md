@@ -36,6 +36,24 @@ PageVouch alone was right on 29 questions and plain RAG alone on 2 (exact McNema
 
 **The cost: PageVouch also gives more wrong answers, 18 against 2.** Plain RAG declined 49 of the 71 questions, while PageVouch declined 6. So when PageVouch answers it is right 72% of the time (47 of 65), against 91% (20 of 22) for plain RAG. Most of these mistakes are a wrong formula or conclusion built on real figures, which the checker does not catch. That is why the demo shows the formula and the pages.
 
+### What each part adds
+
+Each row changes one thing. "Not in the filings" is the 16 questions that should be declined.
+
+| Version | Right, of 71 | Wrong | Declined | Not in the filings: declined, of 16 |
+|---|---|---|---|---|
+| Plain RAG | 20 (28%) | 2 | 49 | 16 |
+| + search inside the right filing | 19 (27%) | 5 | 47 | 16 |
+| + agents, without the graph or its figures | 33 (46%) | 18 | 20 | 16 |
+| + knowledge graph (PageVouch) | **47 (66%)** | 18 | 6 | 16 |
+| PageVouch without the checker | 46 (65%) | 18 | 7 | 14 |
+
+- **The agents and the knowledge graph made the difference.** Each one's gain is statistically significant (p = 0.004 and p = 0.009).
+- **Better search alone did not help** this small model answer more questions.
+- **The checker did not measurably raise accuracy.** One more question was right with it, which could be chance. It did stop two made-up answers to questions the filings don't cover, too few to be sure of the effect.
+
+### Search on its own
+
 Search alone, measured by whether an evidence page is in the top 5 (109 questions):
 
 | Search | Right filing | Evidence page |
@@ -44,7 +62,7 @@ Search alone, measured by whether an evidence page is in the top 5 (109 question
 | Keyword only | 71% | 22% |
 | Both, inside the named filings | **96%** | **52%** |
 
-Full tables with confidence intervals are in [results/summary_test.md](results/summary_test.md). The answering code has not changed since the test. The interface, the model settings and the project's name have.
+Full tables with confidence intervals are in [results/summary_test.md](results/summary_test.md). Ignore the seconds there: the computer was busy with other work during some runs. The answering code has not changed since the test. The interface, the model settings and the project's name have.
 
 ## How it works
 
@@ -186,7 +204,7 @@ These projects were studied first. Each does something well, and each left a gap
 | Project | Gap | Here |
 |---|---|---|
 | [joaopaulotr/financebench-rag-eval](https://github.com/joaopaulotr/financebench-rag-eval) | Checks that the right document was found, not the right page | Measures whether the evidence page was found |
-| [Shrey-Vhr/company-research-agent](https://github.com/Shrey-Vhr/company-research-agent) | Its critic, another model call, added no accuracy in its own tests | The checker is code that looks for each figure on the page |
+| [Shrey-Vhr/company-research-agent](https://github.com/Shrey-Vhr/company-research-agent) | Its critic, another model call, added no accuracy in its own tests | The checker is code that looks for each figure on the page. It added little accuracy here too (see [what each part adds](#what-each-part-adds)) |
 
 ## Limitations
 
