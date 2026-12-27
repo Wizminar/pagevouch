@@ -1,0 +1,68 @@
+"""The credit analyst's vocabulary: line items as they are printed, and ratios defined in terms of line items."""
+
+# metric: (statement, label patterns in priority order). Patterns match the whole cleaned label.
+LINE_ITEMS = {
+    "revenue": ("income", [r"(total )?(net )?(revenues?|sales)( and other)?", r"total (net )?(revenues?|sales)( and other income)?", r"(consolidated )?net (operating )?(revenues?|sales)", r"total (operating )?revenues?.*", r"operating revenues", r"sales to customers"]),
+    "cogs": ("income", [r"total cost of (sales|revenues?|goods sold|products sold).*", r"total costs? of revenues?", r"costs? of (sales|goods sold|products sold|revenues?|goods and services sold)( \(.*\))?", r"costs? of (sales|products sold|goods sold|revenues?).*", r"total cost of sales", r"cost of products sold"]),
+    "gross_profit": ("income", [r"gross (profit|margin)( \(loss\))?"]),
+    "sga": ("income", [r"selling, general,? and administrative( expenses?)?", r"marketing, general and administrative.*"]),
+    "restructuring": ("income", [r"restructuring( and other)?( charges| costs| expenses)?.*"]),
+    "operating_income": ("income", [r"(total )?(consolidated )?operating (income|profit)( \(loss\))?", r"(income|earnings|profit|\(loss\)|loss)( \(loss\))? from operations", r"operating (loss|\(loss\)) ?(income)?", r"operating (income|profit).*"]),
+    "interest_expense": ("income", [r"interest expense(, net.*)?", r"interest and debt expense", r"interest(, net| expense.*)", r"interest and other financing charges"]),
+    "pretax_income": ("income", [r"(income|earnings|\(loss\)|loss).*before.*(tax|taxes).*"]),
+    "income_tax": ("income", [r"(provision|benefit|\(benefit\)).*(income )?tax(es)?.*", r"income tax(es)?( expense| provision)?.*", r"provision for income taxes"]),
+    "net_income": ("income", [r"net (income|earnings)( \(loss\))? attributable to (?!.*noncontrolling).*", r"net (income|earnings|loss|\(loss\))( \(loss\)| income)?", r"net (income|earnings) including.*", r"consolidated net income.*"]),
+    "cash": ("balance", [r"cash and cash equivalents", r"cash and (cash )?equivalents.*", r"cash, cash equivalents.*", r"cash"]),
+    "short_term_investments": ("balance", [r"(short-term|current) (investments|marketable securities).*", r"marketable securities( — current)?", r"short-term investments"]),
+    "receivables": ("balance", [r"(trade |accounts |customer |total )*(and other )?receivables?,?( — | - |, )?.*(net|less|allowance).*", r"(trade |accounts |customer )*(and other )?receivables?", r"accounts and notes receivable.*"]),
+    "inventory": ("balance", [r"total inventor(y|ies).*", r"(merchandise )?inventor(y|ies)(, net| and other)?.*"]),
+    "current_assets": ("balance", [r"total current assets"]),
+    "ppe_net": ("balance", [r"(net )?(total )?property,? (and|plant).*(net|less).*", r"(land|property), (buildings|plant),? and equipment(, net)?", r"property and equipment(, net|.*net)", r"net property.*", r"total property, plant and equipment.*net"]),
+    "goodwill": ("balance", [r"goodwill"]),
+    "total_assets": ("balance", [r"total assets"]),
+    "accounts_payable": ("balance", [r"(trade |total )?(accounts )?payables?( and accrued.*)?", r"accounts payable.*"]),
+    "short_term_debt": ("balance", [r"(short-term|current).*(borrowings|debt|portion of long-term debt|maturities).*", r"debt maturing within one year", r"notes payable.*"]),
+    "current_liabilities": ("balance", [r"total current liabilities"]),
+    "long_term_debt": ("balance", [r"long-term (debt|obligations|borrowings).*", r"debt, (long-term|net).*"]),
+    "total_liabilities": ("balance", [r"total liabilities"]),
+    "equity": ("balance", [r"total (stockholders|shareholders|shareowners|shareholders’|stockholders’|stockholders'|shareholders')[’']?.*(equity|deficit).*", r"total equity.*", r"total .{0,40}(stockholders|shareholders|shareowners)[’']? ?(equity|deficit).*"]),
+    "liabilities_and_equity": ("balance", [r"total liabilities.*and.*(equity|deficit).*"]),
+    "operating_cash_flow": ("cash", [r"net cash (provided|flows?|used|from|\(used).*operati(ng|ons).*", r"cash (provided|generated).*operati(ng|ons).*", r"net cash provided by operations"]),
+    "investing_cash_flow": ("cash", [r"net cash.*investing.*"]),
+    "financing_cash_flow": ("cash", [r"net cash.*financing.*"]),
+    "capex": ("cash", [r"(purchases?|payments?|additions?|acquisitions?) ?(of|for|to)?.*property.*", r"capital (expenditures|spending).*", r"(purchases?|payments?|additions?) (of|for|to) (plant|land|fixed).*", r"expenditures for property.*"]),
+    "depreciation_amortization": ("cash", [r"depreciation(,| and).*amorti[sz]ation.*", r"depreciation.*", r"total depreciation.*"]),
+    "dividends_paid": ("cash", [r"(cash )?dividends? (paid|payments?)( to)?(?!.*noncontrolling).*", r"(payments?|payment) (of|for) (cash )?(common stock )?dividends?.*", r"cash dividends.*", r"dividends(?!.*noncontrolling).*"]),
+}
+
+# ratio: (formula with Y = the asked year and P = the prior year, unit, plain description)
+RATIOS = {
+    "gross_margin": ("(revenue[Y] - cogs[Y]) / revenue[Y]", "percent", "gross margin"),
+    "operating_margin": ("operating_income[Y] / revenue[Y]", "percent", "operating margin"),
+    "net_margin": ("net_income[Y] / revenue[Y]", "percent", "net profit margin"),
+    "ebitda": ("operating_income[Y] + depreciation_amortization[Y]", "usd", "unadjusted EBITDA"),
+    "ebitda_margin": ("(operating_income[Y] + depreciation_amortization[Y]) / revenue[Y]", "percent", "unadjusted EBITDA margin"),
+    "free_cash_flow": ("operating_cash_flow[Y] - capex[Y]", "usd", "free cash flow"),
+    "working_capital": ("current_assets[Y] - current_liabilities[Y]", "usd", "net working capital"),
+    "current_ratio": ("current_assets[Y] / current_liabilities[Y]", "number", "current ratio, working capital ratio"),
+    "quick_ratio": ("(cash[Y] + short_term_investments[Y] + receivables[Y]) / current_liabilities[Y]", "number", "quick ratio"),
+    "operating_cash_flow_ratio": ("operating_cash_flow[Y] / current_liabilities[Y]", "number", "operating cash flow ratio"),
+    "debt_to_equity": ("(short_term_debt[Y] + long_term_debt[Y]) / equity[Y]", "number", "debt to equity, gearing"),
+    "debt_to_ebitda": ("(short_term_debt[Y] + long_term_debt[Y]) / (operating_income[Y] + depreciation_amortization[Y])", "number", "debt to EBITDA, leverage"),
+    "interest_coverage": ("operating_income[Y] / interest_expense[Y]", "number", "interest coverage ratio"),
+    "return_on_assets": ("net_income[Y] / avg(total_assets[Y], total_assets[P])", "number", "return on assets, ROA"),
+    "asset_turnover": ("revenue[Y] / avg(total_assets[Y], total_assets[P])", "number", "asset turnover"),
+    "fixed_asset_turnover": ("revenue[Y] / avg(ppe_net[Y], ppe_net[P])", "number", "fixed asset turnover"),
+    "inventory_turnover": ("cogs[Y] / avg(inventory[Y], inventory[P])", "number", "inventory turnover"),
+    "days_payable": ("365 * avg(accounts_payable[Y], accounts_payable[P]) / (cogs[Y] + inventory[Y] - inventory[P])", "number", "days payable outstanding, DPO"),
+    "days_inventory": ("365 * avg(inventory[Y], inventory[P]) / cogs[Y]", "number", "days inventory outstanding, DIO"),
+    "days_sales": ("365 * avg(receivables[Y], receivables[P]) / revenue[Y]", "number", "days sales outstanding, DSO"),
+    "payout_ratio": ("dividends_paid[Y] / net_income[Y]", "number", "dividend payout ratio"),
+    "retention_ratio": ("1 - dividends_paid[Y] / net_income[Y]", "number", "retention ratio"),
+    "effective_tax_rate": ("income_tax[Y] / pretax_income[Y]", "percent", "effective tax rate"),
+    "capex_to_revenue": ("capex[Y] / revenue[Y]", "percent", "capex as a percentage of revenue"),
+    "revenue_growth": ("(revenue[Y] - revenue[P]) / revenue[P]", "percent", "revenue growth"),
+}
+
+# Printed as outflows or deductions; stored as positive amounts so formulas read naturally.
+POSITIVE = {"capex", "dividends_paid", "cogs", "interest_expense", "depreciation_amortization", "sga"}
