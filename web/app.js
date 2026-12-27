@@ -154,7 +154,7 @@ function showAnswer(a, steps) {
   const logos = a.companies.map((k) => start.companies.find((c) => c.key === k)).filter((c) => c?.logo).slice(0, 2);
   const left = h("div", {}, logos.map(logo), h("p", { className: "verdict" }, a.headline ?? "Answer"), a.text && h("p", { className: "prose" }, a.text),
     rows.length ? h("table", { className: "statement" }, h("thead", {}, h("tr", {}, h("th"), th("Figure"), th("Source"), th("Amount", "n"))), h("tbody", {}, rows),
-      a.formula.length > 1 && a.value ? h("tfoot", {}, h("tr", {}, h("td"), h("td", { colSpan: 2 }, "Result"), h("td", { className: "n" }, h("span", {}, a.value)))) : null) : null,
+      a.formula.length > 1 && a.value ? h("tfoot", {}, h("tr", {}, h("td"), td("Result"), h("td", { className: "src" }), h("td", { className: "n" }, h("span", {}, a.value)))) : null) : null,
     words || null, how(steps, a.seconds), again());
   $("#answer").replaceChildren(h("div", { className: rows.length ? "answer split" : "answer" }, left, rows.length ? page.el : null));
   if (rows.length) pick(order[0]);
