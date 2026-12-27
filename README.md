@@ -7,6 +7,10 @@ Ask a question about a US company's financial filings. CreditLens finds the righ
 
 ![The demo answering a question, with the figures highlighted on the filing page](docs/demo.png)
 
+Pick a company to see its filings and what you can ask.
+
+![The company grid with logos and the measured accuracy](docs/companies.png)
+
 ## Results
 
 On 87 held-out questions, run once after the code was frozen, with the same free local model (Qwen 3.5 4B) for both systems:
@@ -56,7 +60,7 @@ The model decides what to look for and reads text. Code does everything that has
 | Agents | Plan, retrieve, answer, check, with one retry | LangGraph, LangChain |
 | Calculator | Runs formulas such as `current_assets[2022] - current_liabilities[2022]` | A small allow-listed Python evaluator |
 | Model | Local and free by default | Qwen 3.5 4B through Ollama |
-| Demo | Shows the answer, the highlighted page and each agent's step | Streamlit |
+| Demo | Shows each agent's step live, the sum, and the highlighted page | FastAPI, HTML, CSS, JavaScript |
 
 The graph checks itself: in all 119 filing-years where both totals were found, total assets equal liabilities plus equity. Filing-years that failed this check were removed.
 
@@ -69,7 +73,7 @@ python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ollama pull qwen3.5:4b
 python -m creditlens.setup      # downloads 84 filings, builds the index and the graph
-streamlit run app.py
+python server.py                # then open http://localhost:8000
 ```
 
 **Cloud model (optional, not tested yet).** Install with `pip install -e ".[cloud]"` and set `ANTHROPIC_API_KEY`. The app then offers Claude Opus 5.6 as a second choice. This costs money per question.
@@ -119,4 +123,4 @@ These projects were studied first. Each does something well, and each left a gap
 
 ## Credits
 
-Adapted code, ideas and data licences are listed in [NOTICE.md](NOTICE.md). FinanceBench is CC-BY-NC-4.0, so its questions are for non-commercial use.
+Adapted code, ideas and data licences are listed in [NOTICE.md](NOTICE.md). FinanceBench is CC-BY-NC-4.0, so its questions are for non-commercial use. Company names and logos are trademarks of their owners, and CreditLens is not connected to any of them.
